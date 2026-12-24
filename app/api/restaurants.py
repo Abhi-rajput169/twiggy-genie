@@ -7,7 +7,9 @@ from app.core.auth import get_current_eval_user
 from app.models import User
 from app.schemas.commerce import RestaurantSearchResponse
 from app.services.restaurant_service import search_restaurants
-
+from app.services.menu_service import get_restaurant_menu
+from app.schemas.commerce import DishResponse
+from fastapi import HTTPException
 
 router = APIRouter(prefix="/api/restaurants", tags=["Restaurants"])
 
@@ -47,3 +49,32 @@ def get_restaurants(
         }
         for item in results
     ]
+
+
+@router.get("/{restaurant_id}/menu")
+def get_menu(
+    restaurant_id: str,
+    current_user: User = Depends(get_current_eval_user),
+    db: Session = Depends(get_db),
+):
+    result = get_restaurant_menu(
+        db=db,
+        restaurant_id=restaurant_id,
+        diet=current_user.profile.diet,
+        allergens=current_user.profile.allergens,
+    )
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Restaurant not found",
+        )
+
+    return {
+        "restaurant_id": restaurant_id,
+        "restaurant_name": result["restaurant"].name,
+        "dishes": [
+            DishResponse.model_validate(dish)
+            for dish in result["dishes"]
+        ],
+    }

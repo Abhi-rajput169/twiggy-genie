@@ -13,7 +13,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
-
+from sqlalchemy import JSON
 from app.database.connection import Base
 
 
@@ -132,6 +132,10 @@ class Confirmation(Base):
 
     cart_id: Mapped[int] = mapped_column(
         ForeignKey("carts.id"),
+        nullable=False
+    )
+    cart_snapshot: Mapped[list] = mapped_column(
+        JSON,
         nullable=False
     )
 

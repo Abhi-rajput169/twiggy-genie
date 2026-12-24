@@ -1,12 +1,5 @@
-
-from sqlalchemy import (
-    String,
-    Integer,
-    Float,
-    Boolean,
-    ForeignKey,
-    JSON,
-)
+from sqlalchemy import String, Integer, Float, Boolean, ForeignKey
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.connection import Base
@@ -50,10 +43,10 @@ class Dish(Base):
     )
 
     allergens: Mapped[list[str]] = mapped_column(
-        JSON,
-        default=list,
-        nullable=False
-    )
+    JSONB,
+    default=list,
+    nullable=False
+   )
 
     price: Mapped[int] = mapped_column(
         Integer,

@@ -11,3 +11,9 @@ class EvalTokenRequest(BaseModel):
 
 class EvalTokenResponse(BaseModel):
     token: str
+
+class ProfileUpdateRequest(BaseModel):
+    full_name: str | None = None
+    delivery_address: str = Field(min_length=5, max_length=500)
+    latitude: float | None = None
+    longitude: float | None = None
