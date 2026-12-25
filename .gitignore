@@ -12,3 +12,16 @@ wheels/
 .venv/
 __pycache__/
 *.pyc
+
+# Node.js / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+
+# Environment files
+.env.*
+!.env.example
+
+# Editor
+.vscode/
