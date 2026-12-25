@@ -207,3 +207,69 @@ def place_order(
     "total_amount": order.total_amount,
     "message": "Your order has been placed successfully!"
 }
+
+
+def track_order(db: Session, user, order_id: int):
+    order = db.scalar(
+        select(Order)
+        .options(selectinload(Order.items))
+        .where(
+            Order.id == order_id,
+            Order.user_id == user.id
+        )
+    )
+
+    if order is None:
+        raise ValueError("Order not found")
+
+    return {
+        "order_id": order.id,
+        "status": order.status,
+        "restaurant_id": order.restaurant_id,
+        "total_amount": order.total_amount,
+        "delivery_address": order.delivery_address,
+        "created_at": order.created_at.isoformat(),
+        "items": [
+            {
+                "dish_id": item.dish_id,
+                "dish_name": item.dish_name,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price,
+            }
+            for item in order.items
+        ],
+    }
+
+
+def cancel_order(db: Session, user, order_id: int):
+    order = db.scalar(
+        select(Order)
+        .where(
+            Order.id == order_id,
+            Order.user_id == user.id
+        )
+        .with_for_update()
+    )
+
+    if order is None:
+        raise ValueError("Order not found")
+
+    cancellable_statuses = {
+        "PLACED",
+        "ACCEPTED",
+        "PREPARING",
+    }
+
+    if order.status not in cancellable_statuses:
+        raise ValueError(
+            f"Order cannot be cancelled when status is {order.status}"
+        )
+
+    order.status = "CANCELLED"
+    db.flush()
+
+    return {
+        "order_id": order.id,
+        "status": order.status,
+        "message": "Your order has been cancelled successfully.",
+    }
