@@ -88,6 +88,23 @@ def add_to_cart(db: Session, user, dish_id: str, quantity: int):
     db.flush()
     return cart
 
+def remove_cart_item(db: Session, user_id, dish_id: str):
+    cart = get_or_create_cart(db, user_id)
+
+    cart_item = db.scalar(
+        select(CartItem).where(
+            CartItem.cart_id == cart.id,
+            CartItem.dish_id == dish_id
+        )
+    )
+
+    if cart_item is None:
+        raise ValueError("Dish not found in your cart")
+
+    db.delete(cart_item)
+    db.flush()
+
+    return cart
 
 def view_cart(db: Session, user_id):
     cart = get_or_create_cart(db, user_id)

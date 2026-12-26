@@ -33,12 +33,13 @@ def get_eval_user(
     current_user: User = Depends(get_current_eval_user),
 ):
     return {
-        "user_id": str(current_user.id),
-        "email": current_user.email,
-        "city": current_user.profile.city,
-        "diet": current_user.profile.diet,
-        "allergens": current_user.profile.allergens,
-        "budget": current_user.profile.default_budget,
+    "user_id": str(current_user.id),
+    "email": current_user.email,
+    "city": current_user.profile.city,
+    "diet": current_user.profile.diet,
+    "allergens": current_user.profile.allergens,
+    "budget": current_user.profile.default_budget,
+    "delivery_address": current_user.profile.delivery_address,
     }
 
 @router.patch("/profile")
@@ -54,13 +55,20 @@ def update_profile(
     )
 
     if profile is None:
-        raise HTTPException(status_code=404, detail="User profile not found")
+        raise HTTPException(
+            status_code=404,
+            detail="User profile not found"
+        )
 
-    profile.full_name = payload.full_name
-    profile.delivery_address = payload.delivery_address
-    profile.latitude = payload.latitude
-    profile.longitude = payload.longitude
+    update_data = payload.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        setattr(profile, field, value)
 
     db.commit()
+    db.refresh(profile)
 
-    return {"message": "Profile updated successfully"}
+    return {
+        "message": "Profile updated successfully",
+        "delivery_address": profile.delivery_address,
+    }

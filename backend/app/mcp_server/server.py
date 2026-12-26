@@ -6,7 +6,11 @@ from mcp.server import MCPServer
 from starlette.applications import Starlette
 from starlette.routing import Mount
 from sqlalchemy.orm import joinedload
-from app.services.cart_service import add_to_cart, view_cart
+from app.services.cart_service import (
+    add_to_cart,
+    view_cart,
+    remove_cart_item,
+)
 from app.database.connection import SessionLocal
 from app.models.user import User
 from app.services.restaurant_service import search_restaurants
@@ -255,6 +259,41 @@ def view_cart_tool() -> dict:
     finally:
         db.close()
 
+@mcp.tool(name="remove_cart_item")
+def remove_cart_item_tool(dish_id: str) -> dict:
+    """Remove a specific dish from the authenticated user's cart."""
+
+    user_id = current_user_id.get()
+
+    if user_id is None:
+        raise ValueError("User authentication required")
+
+    db = SessionLocal()
+
+    try:
+        remove_cart_item(
+            db=db,
+            user_id=user_id,
+            dish_id=dish_id,
+        )
+
+        db.commit()
+
+        cart = view_cart(db, user_id)
+
+        return {
+            "success": True,
+            "message": "Dish removed from cart successfully",
+            "cart": cart,
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+        
 @mcp.tool(name="preview_order")
 def preview_order_tool() -> dict:
     """
