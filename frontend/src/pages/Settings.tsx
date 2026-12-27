@@ -1,6 +1,6 @@
 
 
-import { Bell, Moon, Shield, User, Settings as SettingsIcon } from "lucide-react"
+import { Bell, Moon, Shield, User } from "lucide-react"
 import { useEffect, useState } from "react"
 import { updateProfile, getCurrentUser } from "../services/auth"
 

@@ -12,8 +12,6 @@ import Onboarding from "./pages/Onboarding"
 import {
   addCartItem,
   getCart,
-  updateCartItem,
-  removeCartItem,
 } from "./services/cart"
 
 
@@ -107,7 +105,7 @@ function App() {
   const [activeView, setActiveView] = useState<
     "chat" | "orders" | "preferences" | "settings"
   >("chat")
-  const [user, setUser] = useState<UserProfile | null>(null)
+  const [, setUser] = useState<UserProfile | null>(null)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [isAuthLoading, setIsAuthLoading] = useState(true)
   const [cartItems, setCartItems] = useState<CartItem[]>([])

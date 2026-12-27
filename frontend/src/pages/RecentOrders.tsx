@@ -23,7 +23,7 @@ function RecentOrders({ onReorder }: RecentOrdersProps) {
   const [trackingResult, setTrackingResult] = useState<TrackOrderResponse | null>(null)
   const [trackingError, setTrackingError] = useState("")
   const [cancellingOrderId, setCancellingOrderId] = useState<number | null>(null)
-  const [cancelMessage, setCancelMessage] = useState("")
+  const [, setCancelMessage] = useState("")
 
   useEffect(() => {
     const fetchOrders = async () => {

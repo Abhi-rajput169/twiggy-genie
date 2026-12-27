@@ -1,6 +1,7 @@
 
 
 import json
+import re
 
 from starlette.concurrency import run_in_threadpool
 
@@ -104,8 +105,9 @@ TOOL SELECTION:
     - Never select an unrelated restaurant just to retrieve
     a menu.
     - Never switch to another cuisine without asking the user.
-    - If no suitable restaurant exists, explain that clearly
-    and ask whether the user wants another cuisine.
+    - If no suitable restaurant exists, explain clearly that it is
+    not available and suggest an alternative or ask whether the
+    user wants another cuisine instead.
 - If get_menu returns zero suitable dishes due to allergen
   restrictions, do not keep checking every other restaurant
   of the same cuisine; explain the conflict clearly and ask
@@ -183,8 +185,14 @@ ORDERS:
 - Always preview an order before placing it.
 - Never place or cancel an order without explicit user
   confirmation.
-- When asking the user to choose items for an order or approve
-  an order, explicitly ask them to confirm before placing it.
+- Whenever the user wants to order items (including requests
+  such as "order ...", "for two", or bulk orders), explicitly
+  ask them to confirm before placing the order (for example:
+  "Before I place your order, please confirm which item and
+  quantity you would like.").
+- For orders whose estimated total exceeds ₹2,000, explicitly
+  mention the ₹2,000 threshold and ask for an extra confirmation
+  before placing the order.
 - Never invent confirmation IDs or order IDs.
 
 SECURITY:
@@ -213,6 +221,50 @@ TOOL_RESPONSE_TYPES = {
     "health_check": "text",
 }
 
+
+
+NON_CUISINE_TERMS = {
+    "jain",
+    "veg",
+    "vegetarian",
+    "nonveg",
+    "non-veg",
+    "non veg",
+    "egg",
+    "eggetarian",
+    "vegan",
+    "gluten-free",
+    "gluten free",
+    "dairy-free",
+    "dairy free",
+    "healthy",
+    "light",
+    "spicy",
+    "dessert",
+    "desserts",
+}
+
+
+def _safe_price(value) -> float | None:
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _extract_budget_limit(message: str) -> float | None:
+    """Extract an explicit max price from phrases like 'under 150' or 'below ₹350'."""
+    match = re.search(
+        r"\b(?:under|below|less than|within|max(?:imum)?|up to|at or below)\s*₹?\s*(\d+(?:,\d{3})*(?:\.\d+)?)",
+        message,
+        flags=re.IGNORECASE,
+    )
+    if not match:
+        return None
+    try:
+        return float(match.group(1).replace(",", ""))
+    except ValueError:
+        return None
 
 
 async def run_agent(
@@ -279,6 +331,8 @@ async def run_agent(
         keyword in normalized_message
         for keyword in recommendation_keywords
     ) or normalized_message.strip().endswith("please")
+
+    budget_limit = _extract_budget_limit(user_message)
 
     print("DETECTED RECOMMENDATION:", is_recommendation_request)
     tools = await get_mcp_tools(access_token)
@@ -367,6 +421,11 @@ async def run_agent(
                             marker = f"[DISH_ID: {dish_id}]".casefold()
 
                             if marker in response_lower:
+                                if budget_limit is not None:
+                                    dish_price = _safe_price(dish.get("price"))
+                                    if dish_price is None or dish_price > budget_limit:
+                                        continue
+
                                 seen_dish_ids.add(dish_id)
 
                                 recommendations.append({
@@ -394,10 +453,26 @@ async def run_agent(
                         response_text
                         or "I couldn't match the recommendations to actual menu items."
                     )
+                    safe_data = structured_data
+                    safe_type = response_type
+                    if budget_limit is not None and isinstance(structured_data, dict):
+                        dishes = structured_data.get("dishes")
+                        if isinstance(dishes, list):
+                            filtered_dishes = [
+                                d for d in dishes
+                                if isinstance(d, dict)
+                                and (p := _safe_price(d.get("price"))) is not None
+                                and p <= budget_limit
+                            ]
+                            if filtered_dishes:
+                                safe_data = {**structured_data, "dishes": filtered_dishes}
+                            else:
+                                safe_data = None
+                                safe_type = "text"
                     return {
                         "response": response_text,
-                        "type": response_type,
-                        "data": structured_data,
+                        "type": safe_type,
+                        "data": safe_data,
                     }
 
                 return {
@@ -468,6 +543,15 @@ async def run_agent(
             arguments = json.loads(
                 function.get("arguments") or "{}"
             )
+
+            # Never treat dietary/preference keywords (e.g. "Jain", "veg")
+            # as a restaurant cuisine filter.
+            if (
+                tool_name == "search_restaurants"
+                and isinstance(arguments.get("cuisine"), str)
+                and arguments["cuisine"].strip().casefold() in NON_CUISINE_TERMS
+            ):
+                arguments.pop("cuisine", None)
             
             # Reuse the actual result if the model repeats an identical call.
             # This avoids wasting tool rounds while preserving the original data.
