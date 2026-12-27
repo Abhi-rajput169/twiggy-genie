@@ -41,7 +41,7 @@ function FoodPreferences() {
         );
         setBudget(user.budget || 500);
         setAddress(user.delivery_address || "");
-      } catch (err) {
+      } catch {
         setError("Unable to load your saved preferences.");
       }
     }
@@ -63,7 +63,7 @@ function FoodPreferences() {
       });
 
       setSaved(true);
-    } catch (err) {
+    } catch {
       setError("Unable to save preferences. Please try again.");
     } finally {
       setSaving(false);
