@@ -14,11 +14,20 @@ interface OnboardingProps {
 function Onboarding({ onAuthenticated }: OnboardingProps) {
     const [diet, setDiet] = useState<TokenRequest["diet"]>("veg")
     const [allergens, setAllergens] = useState<string[]>([])
-    const [city, setCity] = useState("Hisar")
+    const [city, setCity] = useState("Bengaluru")
     const [budget, setBudget] = useState(500)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
     const [deliveryAddress, setDeliveryAddress] = useState("")
+
+    const cityOptions = [
+        "Bengaluru",
+        "Mumbai",
+        "Delhi",
+        "Hyderabad",
+        "Chennai",
+        "Pune",
+    ]
 
     const allergenOptions = [
         "peanuts",
@@ -115,14 +124,18 @@ function Onboarding({ onAuthenticated }: OnboardingProps) {
                         <label className="block text-sm font-medium mb-2">
                             Your city
                         </label>
-                        <input
+                        <select
                             value={city}
                             onChange={(e) => setCity(e.target.value)}
                             required
-                            minLength={2}
-                            placeholder="Enter your city"
-                            className="w-full border rounded-lg p-3"
-                        />
+                            className="w-full border rounded-lg p-3 bg-white"
+                        >
+                            {cityOptions.map((option) => (
+                                <option key={option} value={option}>
+                                    {option}
+                                </option>
+                            ))}
+                        </select>
                     </div>
 
                     <div>

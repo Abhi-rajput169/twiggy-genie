@@ -242,8 +242,8 @@ function ChatArea({ messages, setMessages, onAddToCart, onCartChanged }: ChatAre
                     message.role === "user" ||
                     (
                       message.role === "assistant" &&
-                      message.type !== "restaurants" &&
-                      message.type !== "menu" &&
+                      !(message.type === "restaurants" && message.restaurants?.length) &&
+                      !(message.type === "menu" && message.menu?.dishes?.length) &&
                       !message.recommendations?.length
                     )
                   ) && (
