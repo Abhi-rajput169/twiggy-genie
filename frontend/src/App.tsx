@@ -15,12 +15,69 @@ import {
   updateCartItem,
   removeCartItem,
 } from "./services/cart"
+
+
 export type Message = {
   role: "user" | "assistant"
   content: string
   timestamp: string
+
+  type?:
+  | "restaurants"
+  | "menu"
+  | "cart"
+  | "order_preview"
+  | "order_success"
+  | "order_tracking"
+  | "order_cancelled"
+  | "text"
+
+  data?: unknown
   recommendations?: RecommendationItem[]
+
+  restaurants?: {
+    restaurant_id: string
+    name: string
+    city: string
+    cuisine: string
+    rating: number
+    price_band: number
+    delivery_eta_minutes: number | null
+    description: string
+  }[]
+
+  menu?: {
+    restaurant_id: string
+    restaurant_name: string
+    dishes: {
+      dish_id: string
+      name: string
+      veg_type: string
+      jain_friendly: boolean
+      spice_level: number
+      allergens: string[]
+      price: number
+      prep_minutes: number
+      rating: number
+    }[]
+    total_dishes: number
+  }
+
+  cart?: {
+    cart_id: number
+    items: {
+      id: number
+      dish_id: string
+      dish_name: string
+      quantity: number
+      unit_price: number
+      subtotal: number
+    }[]
+    total_items: number
+    total_amount: number
+  }
 }
+
 
 export type CartItem = {
   id: string | number
@@ -30,10 +87,17 @@ export type CartItem = {
   quantity: number
   color: string
 }
+
 export type RecommendationItem = CartItem & {
+  dish_id: string
   restaurant: string
   rating: number
   deliveryTime: string
+  veg_type: string
+  jain_friendly: boolean
+  spice_level: number
+  allergens: string[]
+  prep_minutes: number
 }
 
 function App() {
@@ -127,7 +191,24 @@ function App() {
     }
 
   }
+  const refreshCart = async () => {
+    try {
+      const cart = await getCart()
 
+      setCartItems(
+        cart.items.map((item) => ({
+          id: item.id,
+          name: item.dish_name,
+          price: item.unit_price,
+          emoji: "🍽️",
+          quantity: item.quantity,
+          color: "bg-orange-100",
+        }))
+      )
+    } catch (error) {
+      console.error("Failed to refresh cart:", error)
+    }
+  }
 
   if (isAuthLoading) {
     return (
@@ -215,6 +296,7 @@ function App() {
             messages={messages}
             setMessages={setMessages}
             onAddToCart={addToCart}
+            onCartChanged={refreshCart}
           />
         ) : activeView === "orders" ? (
           <RecentOrders

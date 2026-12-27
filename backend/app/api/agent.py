@@ -1,6 +1,8 @@
 
 import json
+import logging
 
+logger = logging.getLogger(__name__)
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
@@ -37,10 +39,12 @@ async def chat_with_agent(
             access_token=credentials.credentials,
         )
 
-        return {"response": response}
+        return response
 
     except Exception as error:
-        raise HTTPException(
+       logger.exception("Agent request failed")
+
+       raise HTTPException(
             status_code=502,
             detail=f"Agent request failed: {type(error).__name__}",
         )

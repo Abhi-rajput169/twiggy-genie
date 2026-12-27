@@ -1,0 +1,18 @@
+{
+  "intents_selected": 40,
+  "intents_completed": 40,
+  "pass": 20,
+  "fail": 1,
+  "review": 19,
+  "error": 0,
+  "task_success_rate_percent": 50.0,
+  "average_latency_seconds": 11.357,
+  "average_tool_calls": null,
+  "tool_call_measurements_available": 0,
+  "total_input_tokens": null,
+  "total_output_tokens": null,
+  "estimated_total_cost": null,
+  "cost_currency": null,
+  "tool_call_note": "Unavailable: API response does not expose tool-call telemetry.",
+  "cost_note": "Unavailable: token usage and/or provider rates were not exposed/configured."
+}

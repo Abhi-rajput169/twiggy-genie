@@ -54,12 +54,15 @@ export async function getCurrentUser(): Promise<UserProfile> {
 
 
 export async function updateProfile(data: {
-  delivery_address: string
+  diet?: "veg" | "jain" | "eggetarian" | "nonveg";
+  allergens?: string[];
+  budget?: number;
+  delivery_address?: string;
 }) {
-  const token = localStorage.getItem("twiggy_token")
+  const token = localStorage.getItem("twiggy_token");
 
   if (!token) {
-    throw new Error("Authentication token not found")
+    throw new Error("Authentication token not found");
   }
 
   return apiRequest("/api/eval/profile", {
@@ -68,5 +71,5 @@ export async function updateProfile(data: {
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(data),
-  })
+  });
 }

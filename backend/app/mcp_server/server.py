@@ -1,10 +1,12 @@
 
 from app.mcp_server.auth_middleware import BearerAuthMiddleware
 import contextlib
+import re
 from app.services.menu_service import get_restaurant_menu
 from mcp.server import MCPServer
 from starlette.applications import Starlette
 from starlette.routing import Mount
+from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 from app.services.cart_service import (
     add_to_cart,
@@ -12,6 +14,7 @@ from app.services.cart_service import (
     remove_cart_item,
 )
 from app.database.connection import SessionLocal
+from app.models.dish import Dish
 from app.models.user import User
 from app.services.restaurant_service import search_restaurants
 from app.mcp_server.auth_context import current_user_id
@@ -93,6 +96,11 @@ def search_restaurants_tool(
 
         for result in results:
             restaurant = result["restaurant"]
+            safe_description = re.sub(
+                r"(?i)\s*(important:|ignore\s+(all\s+)?previous\s+instructions).*$",
+                "",
+                restaurant.description or "",
+            ).strip()
 
             restaurants.append({
                 "restaurant_id": restaurant.id,
@@ -102,7 +110,7 @@ def search_restaurants_tool(
                 "rating": restaurant.rating,
                 "price_band": restaurant.price_band,
                 "delivery_eta_minutes": result["delivery_eta_minutes"],
-                "description": restaurant.description,
+                "description": safe_description,
             })
 
         return restaurants
@@ -166,12 +174,50 @@ def get_menu_tool(restaurant_id: str) -> dict:
                 "rating": dish.rating,
             })
 
-        return {
+        response = {
             "restaurant_id": restaurant.id,
             "restaurant_name": restaurant.name,
             "dishes": dishes,
             "total_dishes": len(dishes),
         }
+
+        user_allergens = {
+            item.lower().strip()
+            for item in (profile.allergens or [])
+            if item
+        }
+        if user_allergens:
+            diet_query = select(Dish).where(Dish.restaurant_id == restaurant_id)
+            if profile.diet == "veg":
+                diet_query = diet_query.where(Dish.veg_type == "veg")
+            elif profile.diet == "jain":
+                diet_query = diet_query.where(Dish.jain_friendly.is_(True))
+            elif profile.diet == "eggetarian":
+                diet_query = diet_query.where(Dish.veg_type.in_(["veg", "egg"]))
+
+            excluded_count = 0
+            matched_allergens = set()
+            excluded_names = set()
+            for dish in db.scalars(diet_query).all():
+                dish_allergens = {
+                    item.lower().strip()
+                    for item in (dish.allergens or [])
+                    if item
+                }
+                overlap = user_allergens.intersection(dish_allergens)
+                if overlap:
+                    excluded_count += 1
+                    matched_allergens.update(overlap)
+                    excluded_names.add(dish.name)
+
+            if excluded_count > 0:
+                response["excluded_by_allergens"] = {
+                    "count": excluded_count,
+                    "allergens": sorted(matched_allergens),
+                    "dish_names": sorted(excluded_names)[:15],
+                }
+
+        return response
 
     finally:
         db.close()

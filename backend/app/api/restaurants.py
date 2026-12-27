@@ -50,7 +50,6 @@ def get_restaurants(
         for item in results
     ]
 
-
 @router.get("/{restaurant_id}/menu")
 def get_menu(
     restaurant_id: str,
@@ -78,3 +77,4 @@ def get_menu(
             for dish in result["dishes"]
         ],
     }
+

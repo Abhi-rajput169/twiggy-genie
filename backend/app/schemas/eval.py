@@ -14,6 +14,13 @@ class EvalTokenResponse(BaseModel):
 
 class ProfileUpdateRequest(BaseModel):
     full_name: str | None = None
-    delivery_address: str = Field(min_length=5, max_length=500)
+    diet: Literal["veg", "jain", "eggetarian", "nonveg"] = "veg"
+    allergens: list[str] = Field(default_factory=list)
+    budget: int = Field(default=500, gt=0, le=100000)
+    delivery_address: str | None = Field(
+        default=None,
+        min_length=5,
+        max_length=500,
+    )
     latitude: float | None = None
     longitude: float | None = None

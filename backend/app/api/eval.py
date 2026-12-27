@@ -63,12 +63,18 @@ def update_profile(
     update_data = payload.model_dump(exclude_unset=True)
 
     for field, value in update_data.items():
-        setattr(profile, field, value)
+        if field == "budget":
+            profile.default_budget = value
+        else:
+            setattr(profile, field, value)
 
     db.commit()
     db.refresh(profile)
 
     return {
         "message": "Profile updated successfully",
+        "diet": profile.diet,
+        "allergens": profile.allergens,
+        "budget": profile.default_budget,
         "delivery_address": profile.delivery_address,
-    }
+   }
